@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACB · ORtg vs DRtg · 2003-04–2026-27</title>
+<style>
+  :root {
+    --bg: #0f1623;
+    --bg2: #14202f;
+    --card: #18242f;
+    --card2: #1f2e3d;
+    --border: #2a3a4a;
+    --text: #e7edf3;
+    --muted: #93a4b8;
+    --accent: #ff5a3c;
+    --accent2: #36c2ce;
+    --good: #4ade80;
+    --bad: #f87171;
+    --grid: #243140;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 700px at 20% -10%, #1b2a3d 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: clamp(12px, 3vw, 28px);
+  }
+  header.app {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px;
+    padding-bottom: 14px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  header.app h1 {
+    margin: 0; font-size: clamp(1.4rem, 3.5vw, 2rem); font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  header.app h1 .pill {
+    background: linear-gradient(135deg, var(--accent), #ff8a3c);
+    color: #1a0f0a; padding: 2px 10px; border-radius: 999px; font-size: 0.55em;
+    vertical-align: middle; margin-left: 8px; font-weight: 700;
+  }
+  header.app .sub {
+    color: var(--muted); font-size: clamp(0.8rem, 2vw, 0.95rem);
+    width: 100%;
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 150px; flex: 1 1 auto; }
+  .field label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  select, button {
+    background: var(--bg2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 0.92rem; font-family: inherit;
+    cursor: pointer;
+  }
+  select:focus, button:focus { outline: 2px solid var(--accent2); outline-offset: 1px; }
+  button.primary { background: linear-gradient(135deg, var(--accent), #ff8a3c); color: #1a0f0a; border: none; font-weight: 700; }
+  button.ghost { background: transparent; }
+  button:hover { border-color: var(--accent2); }
+  .toggle { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle input { accent-color: var(--accent2); width: 16px; height: 16px; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; min-width: 0; }
+  .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+  .card .hint { color: var(--muted); font-size: 0.82rem; margin: 0 0 10px; }
+  .chart-card { position: relative; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .mode-tag { font-size: 0.78rem; color: var(--muted); }
+  .mode-tag b { color: var(--accent2); }
+  .legend-quads { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+  .legend-quads span b { color: var(--text); }
+  svg.chart { width: 100%; height: auto; display: block; max-width: 100%; }
+  .axis text { fill: var(--muted); font-size: 11px; }
+  .axis line, .axis path { stroke: var(--grid); shape-rendering: crispEdges; }
+  .grid line { stroke: var(--grid); stroke-dasharray: 2 3; shape-rendering: crispEdges; }
+  .quad-label { fill: var(--muted); font-size: 11px; font-weight: 600; opacity: 0.7; }
+  .avg-line { stroke: var(--accent2); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: 0.7; }
+  .pt-label { fill: var(--text); font-size: 10px; font-weight: 600; pointer-events: none; }
+  .traj { fill: none; stroke-width: 2; opacity: 0.55; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: rgba(8,14,20,0.96);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 0.82rem; color: var(--text); box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+    transform: translate(-50%, -120%); white-space: nowrap; z-index: 20; opacity: 0; transition: opacity 0.12s;
+  }
+  .tooltip .t-team { font-weight: 700; }
+  .tooltip .t-row { color: var(--muted); }
+  .tooltip .t-net.pos { color: var(--good); }
+  .tooltip .t-net.neg { color: var(--bad); }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .stat { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stat .k { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+  .stat .v small { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+  .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; border-radius: 10px; border: 1px solid var(--border); min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.86rem; min-width: 480px; }
+  thead th {
+    position: sticky; top: 0; background: var(--card2); color: var(--text);
+    text-align: left; padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border);
+    white-space: nowrap; user-select: none;
+  }
+  thead th .arr { opacity: 0.35; font-size: 0.7rem; }
+  thead th.sorted .arr { opacity: 1; color: var(--accent2); }
+  tbody td { padding: 7px 12px; border-bottom: 1px solid #22323f; white-space: nowrap; }
+  tbody tr:hover { background: #1c2837; }
+  tbody tr.sel { background: #243646; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+  .net.pos { color: var(--good); } .net.neg { color: var(--bad); }
+  .rank { display: inline-block; width: 22px; text-align: center; color: var(--muted); }
+  footer.app { color: var(--muted); font-size: 0.78rem; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
+  footer.app a { color: var(--accent2); }
+  @media (max-width: 640px) {
+    .controls { gap: 8px 10px; }
+    .field { min-width: 120px; }
+    .summary { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <h1>ACB <span class="pill">ORtg / DRtg</span></h1>
+    <div class="sub">Rating ofensivo (ORtg) y defensivo (DRtg) por equipo y temporada · 2003-04 a 2026-27 · 24 temporadas · 29 equipos · 431 registros</div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="selSeason">Temporada</label>
+      <select id="selSeason">
+        <option value="all">Todas las temporadas</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="selTeam">Equipo</label>
+      <select id="selTeam">
+        <option value="all">Todos los equipos</option>
+      </select>
+    </div>
+    <label class="toggle"><input type="checkbox" id="chkLabels" checked> Etiquetas</label>
+    <label class="toggle"><input type="checkbox" id="chkTraj" checked> Trayectoria</label>
+    <label class="toggle"><input type="checkbox" id="chkAvg" checked> Media liga</label>
+    <button class="ghost" id="btnReset">Limpiar filtros</button>
+    <button class="primary" id="btnPlay">▶ Reproducir temporadas</button>
+  </div>
+
+  <div class="layout">
+    <div class="card chart-card">
+      <div class="chart-head">
+        <div>
+          <h2>Dispersión ORtg vs DRtg</h2>
+          <div class="hint">Eje X = ORtg (más a la derecha = mejor ataque). Eje Y = DRtg invertido (más arriba = mejor defensa). Click en un punto para aislar ese equipo.</div>
+        </div>
+        <div class="mode-tag" id="modeTag">Modo: <b>general</b></div>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagrama de dispersion ORtg vs DRtg"></svg>
+      <div class="legend-quads">
+        <span><b style="color:var(--good)">↑→ Élite</b> buen ataque + buena defensa</span>
+        <span><b style="color:var(--accent2)">↑← Defensivo</b> poca anotación, buena defensa</span>
+        <span><b style="color:var(--accent)">↓→ Ofensivo</b> mucho ataque, poca defensa</span>
+        <span><b style="color:var(--bad)">↓← Inferior</b> por debajo en ambos</span>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+
+    <div class="card">
+      <h2>Tabla de datos</h2>
+      <div class="hint">Ordena pinchando en las cabeceras. Refleja los filtros activos. Rk = posición por NetRtg dentro de esa temporada.</div>
+      <div class="table-wrap">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th data-k="season">Temporada <span class="arr"></span></th>
+              <th data-k="team">Equipo <span class="arr"></span></th>
+              <th data-k="ortg">ORtg <span class="arr"></span></th>
+              <th data-k="drtg">DRtg <span class="arr"></span></th>
+              <th data-k="netrtg">NetRtg <span class="arr"></span></th>
+              <th data-k="rank">Rk <span class="arr"></span></th>
+            </tr>
+          </thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app">
+    Fuente original: RealGM — Spanish ACB Advanced Stats (Team Totals), por temporada. Los datos se extrajeron por visión artificial a partir de las capturas PNG que aportaste (las URLs de RealGM están tras un muro de Cloudflare que bloquea el acceso automático); trata los valores como aproximados y verifica los críticos. NetRtg = ORtg − DRtg. Nombres de equipo normalizados al club canónico (se han eliminado prefijos de patrocinador cambiantes).
+  </footer>
+</div>
+
+<script>
+const DATA = {"source": "RealGM Spanish ACB Advanced Stats (Team Totals), extracted from user-provided season PNGs via vision OCR", "note": "Data extracted from images with a vision model; values should be treated as approximate. Team names normalized to canonical club names (sponsor prefixes stripped).", "metric": {"ortg": "Offensive Rating (points per 100 possessions)", "drtg": "Defensive Rating (points allowed per 100 possessions)", "netrtg": "ORtg - DRtg"}, "seasons": ["2003-04", "2004-05", "2005-06", "2006-07", "2007-08", "2008-09", "2009-10", "2010-11", "2011-12", "2012-13", "2013-14", "2014-15", "2015-16", "2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"], "teams": {"Barça": {"color": "#1f77b4", "appearances": 24, "abbr": "BAR"}, "Baskonia": {"color": "#d62728", "appearances": 24, "abbr": "BAS"}, "Joventut Badalona": {"color": "#ff7f0e", "appearances": 24, "abbr": "JUV"}, "Real Madrid": {"color": "#2ca02c", "appearances": 24, "abbr": "RMA"}, "Unicaja": {"color": "#9467bd", "appearances": 24, "abbr": "UNI"}, "Valencia Basket": {"color": "#8c564b", "appearances": 24, "abbr": "VAL"}, "Bilbao Basket": {"color": "#e377c2", "appearances": 23, "abbr": "BIL"}, "Gran Canaria": {"color": "#17becf", "appearances": 23, "abbr": "GCA"}, "Manresa": {"color": "#bcbd22", "appearances": 23, "abbr": "MAN"}, "UCAM Murcia": {"color": "#7f7f7f", "appearances": 21, "abbr": "MUR"}, "Betis": {"color": "#aec7e8", "appearances": 19, "abbr": "BET"}, "Fuenlabrada": {"color": "#ffbb78", "appearances": 19, "abbr": "FUE"}, "Estudiantes": {"color": "#98df8a", "appearances": 18, "abbr": "EST"}, "Zaragoza": {"color": "#ff9896", "appearances": 18, "abbr": "ZAR"}, "Tenerife": {"color": "#c5b0d5", "appearances": 17, "abbr": "TEN"}, "Obradoiro": {"color": "#c49c94", "appearances": 15, "abbr": "OBR"}, "Andorra": {"color": "#f7b6d2", "appearances": 12, "abbr": "AND"}, "Gipuzkoa": {"color": "#9edae5", "appearances": 12, "abbr": "GIP"}, "Granada": {"color": "#dbdb8d", "appearances": 11, "abbr": "GRA"}, "Breogán": {"color": "#393b79", "appearances": 10, "abbr": "BRE"}, "Girona": {"color": "#637939", "appearances": 10, "abbr": "GIR"}, "Valladolid": {"color": "#8c6d31", "appearances": 10, "abbr": "VLL"}, "Alicante": {"color": "#843c39", "appearances": 7, "abbr": "ALI"}, "San Pablo Burgos": {"color": "#7b4173", "appearances": 6, "abbr": "BUR"}, "Lleida": {"color": "#a55194", "appearances": 5, "abbr": "LLE"}, "Menorca": {"color": "#cedb9c", "appearances": 4, "abbr": "MEN"}, "Coruña": {"color": "#bd9e39", "appearances": 2, "abbr": "COR"}, "Baloncesto Leon": {"color": "#e7969c", "appearances": 1, "abbr": "LEO"}, "Palencia Baloncesto": {"color": "#de9ed6", "appearances": 1, "abbr": "PAL"}}, "data": [{"season": "2003-04", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 116.2, "drtg": 105.8, "netrtg": 10.4}, {"season": "2003-04", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 114.2, "drtg": 108.1, "netrtg": 6.1}, {"season": "2003-04", "team": "Barça", "teamRaw": "Barça", "ortg": 109.1, "drtg": 104.6, "netrtg": 4.5}, {"season": "2003-04", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 110.9, "drtg": 106.4, "netrtg": 4.5}, {"season": "2003-04", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 112.6, "drtg": 109.6, "netrtg": 3.0}, {"season": "2003-04", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 112.9, "drtg": 111.4, "netrtg": 1.5}, {"season": "2003-04", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 108.1, "drtg": 107.1, "netrtg": 1.0}, {"season": "2003-04", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 104.9, "drtg": 103.9, "netrtg": 1.0}, {"season": "2003-04", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 111.0, "drtg": 110.6, "netrtg": 0.4}, {"season": "2003-04", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 110.9, "drtg": 111.3, "netrtg": -0.4}, {"season": "2003-04", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 111.7, "drtg": 113.5, "netrtg": -1.8}, {"season": "2003-04", "team": "Girona", "teamRaw": "CB Girona", "ortg": 108.7, "drtg": 110.7, "netrtg": -2.0}, {"season": "2003-04", "team": "Tenerife", "teamRaw": "Tenerife CB", "ortg": 108.5, "drtg": 111.2, "netrtg": -2.7}, {"season": "2003-04", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 104.6, "drtg": 107.6, "netrtg": -3.0}, {"season": "2003-04", "team": "Breogán", "teamRaw": "Río Breogán", "ortg": 108.9, "drtg": 113.0, "netrtg": -4.1}, {"season": "2003-04", "team": "Lleida", "teamRaw": "Plus Pujol Lleida", "ortg": 106.5, "drtg": 111.2, "netrtg": -4.7}, {"season": "2003-04", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 104.9, "drtg": 113.7, "netrtg": -8.8}, {"season": "2003-04", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 102.7, "drtg": 114.3, "netrtg": -11.6}, {"season": "2004-05", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 121.5, "drtg": 107.4, "netrtg": 14.1}, {"season": "2004-05", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 114.7, "drtg": 105.9, "netrtg": 8.8}, {"season": "2004-05", "team": "Alicante", "teamRaw": "HLA-Alicante", "ortg": 113.9, "drtg": 106.9, "netrtg": 7.0}, {"season": "2004-05", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 113.2, "drtg": 106.4, "netrtg": 6.8}, {"season": "2004-05", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 113.5, "drtg": 107.8, "netrtg": 5.7}, {"season": "2004-05", "team": "Barça", "teamRaw": "Barça", "ortg": 114.6, "drtg": 110.4, "netrtg": 4.2}, {"season": "2004-05", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 114.9, "drtg": 111.1, "netrtg": 3.8}, {"season": "2004-05", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 118.6, "drtg": 116.3, "netrtg": 2.3}, {"season": "2004-05", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 104.6, "drtg": 102.4, "netrtg": 2.2}, {"season": "2004-05", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 112.5, "drtg": 114.8, "netrtg": -2.3}, {"season": "2004-05", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 113.1, "drtg": 116.1, "netrtg": -3.0}, {"season": "2004-05", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 112.6, "drtg": 118.3, "netrtg": -5.7}, {"season": "2004-05", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 107.0, "drtg": 113.8, "netrtg": -6.8}, {"season": "2004-05", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 108.9, "drtg": 116.7, "netrtg": -7.8}, {"season": "2004-05", "team": "Girona", "teamRaw": "CB Girona", "ortg": 109.5, "drtg": 117.7, "netrtg": -8.2}, {"season": "2004-05", "team": "Granada", "teamRaw": "CB Granada", "ortg": 108.4, "drtg": 118.7, "netrtg": -10.3}, {"season": "2004-05", "team": "Lleida", "teamRaw": "Plus Pujol Lleida", "ortg": 106.7, "drtg": 117.3, "netrtg": -10.6}, {"season": "2004-05", "team": "Tenerife", "teamRaw": "Tenerife CB", "ortg": 102.3, "drtg": 115.6, "netrtg": -13.3}, {"season": "2005-06", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 114.4, "drtg": 104.4, "netrtg": 10.0}, {"season": "2005-06", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 117.0, "drtg": 108.4, "netrtg": 8.6}, {"season": "2005-06", "team": "Barça", "teamRaw": "Barça", "ortg": 117.9, "drtg": 110.5, "netrtg": 7.4}, {"season": "2005-06", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 113.5, "drtg": 107.5, "netrtg": 6.0}, {"season": "2005-06", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 112.8, "drtg": 108.2, "netrtg": 4.6}, {"season": "2005-06", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 107.9, "drtg": 105.7, "netrtg": 2.2}, {"season": "2005-06", "team": "Girona", "teamRaw": "CB Girona", "ortg": 112.9, "drtg": 112.2, "netrtg": 0.7}, {"season": "2005-06", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 110.2, "drtg": 109.6, "netrtg": 0.6}, {"season": "2005-06", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 111.6, "drtg": 114.1, "netrtg": -2.5}, {"season": "2005-06", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 109.8, "drtg": 113.0, "netrtg": -3.2}, {"season": "2005-06", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 109.2, "drtg": 112.8, "netrtg": -3.6}, {"season": "2005-06", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 111.2, "drtg": 115.4, "netrtg": -4.2}, {"season": "2005-06", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 108.1, "drtg": 113.2, "netrtg": -5.1}, {"season": "2005-06", "team": "Granada", "teamRaw": "CB Granada", "ortg": 107.4, "drtg": 112.9, "netrtg": -5.5}, {"season": "2005-06", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 105.7, "drtg": 111.3, "netrtg": -5.6}, {"season": "2005-06", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 109.2, "drtg": 115.1, "netrtg": -5.9}, {"season": "2005-06", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 108.2, "drtg": 114.3, "netrtg": -6.1}, {"season": "2005-06", "team": "Menorca", "teamRaw": "Basquet Manorca", "ortg": 109.5, "drtg": 116.8, "netrtg": -7.3}, {"season": "2006-07", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 116.0, "drtg": 103.8, "netrtg": 12.2}, {"season": "2006-07", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 116.7, "drtg": 106.6, "netrtg": 10.1}, {"season": "2006-07", "team": "Barça", "teamRaw": "Barça", "ortg": 115.2, "drtg": 107.8, "netrtg": 7.4}, {"season": "2006-07", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 108.3, "drtg": 101.4, "netrtg": 6.9}, {"season": "2006-07", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 107.6, "drtg": 103.8, "netrtg": 3.8}, {"season": "2006-07", "team": "Girona", "teamRaw": "CB Girona", "ortg": 111.9, "drtg": 108.8, "netrtg": 3.1}, {"season": "2006-07", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 105.8, "drtg": 104.3, "netrtg": 1.5}, {"season": "2006-07", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 110.8, "drtg": 110.9, "netrtg": -0.1}, {"season": "2006-07", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 107.6, "drtg": 110.8, "netrtg": -3.2}, {"season": "2006-07", "team": "Granada", "teamRaw": "CB Granada", "ortg": 109.9, "drtg": 113.1, "netrtg": -3.2}, {"season": "2006-07", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 107.4, "drtg": 111.4, "netrtg": -4.0}, {"season": "2006-07", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 109.0, "drtg": 113.5, "netrtg": -4.5}, {"season": "2006-07", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 103.6, "drtg": 108.3, "netrtg": -4.7}, {"season": "2006-07", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 106.7, "drtg": 111.9, "netrtg": -5.2}, {"season": "2006-07", "team": "Manresa", "teamRaw": "Basquet Manresa", "ortg": 106.6, "drtg": 113.4, "netrtg": -6.8}, {"season": "2006-07", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 106.2, "drtg": 113.3, "netrtg": -7.1}, {"season": "2006-07", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 102.0, "drtg": 109.2, "netrtg": -7.2}, {"season": "2006-07", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 99.2, "drtg": 110.4, "netrtg": -11.2}, {"season": "2007-08", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 118.4, "drtg": 106.9, "netrtg": 11.5}, {"season": "2007-08", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 119.3, "drtg": 108.1, "netrtg": 11.2}, {"season": "2007-08", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 119.3, "drtg": 108.5, "netrtg": 10.8}, {"season": "2007-08", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 112.6, "drtg": 106.4, "netrtg": 6.2}, {"season": "2007-08", "team": "Barça", "teamRaw": "Barça", "ortg": 110.1, "drtg": 106.7, "netrtg": 3.4}, {"season": "2007-08", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 112.7, "drtg": 109.9, "netrtg": 2.8}, {"season": "2007-08", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 111.0, "drtg": 108.1, "netrtg": 2.9}, {"season": "2007-08", "team": "Girona", "teamRaw": "CB Girona", "ortg": 114.7, "drtg": 113.7, "netrtg": 1.0}, {"season": "2007-08", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 109.2, "drtg": 109.5, "netrtg": -0.3}, {"season": "2007-08", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 111.0, "drtg": 113.6, "netrtg": -2.6}, {"season": "2007-08", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 110.6, "drtg": 114.8, "netrtg": -4.2}, {"season": "2007-08", "team": "Granada", "teamRaw": "CB Granada", "ortg": 110.5, "drtg": 116.1, "netrtg": -5.6}, {"season": "2007-08", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 109.6, "drtg": 115.2, "netrtg": -5.6}, {"season": "2007-08", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 108.9, "drtg": 114.6, "netrtg": -5.7}, {"season": "2007-08", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 105.4, "drtg": 111.4, "netrtg": -6.0}, {"season": "2007-08", "team": "Menorca", "teamRaw": "Basquet Menorca", "ortg": 109.1, "drtg": 117.1, "netrtg": -8.0}, {"season": "2007-08", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 108.9, "drtg": 117.1, "netrtg": -8.2}, {"season": "2007-08", "team": "Baloncesto Leon", "teamRaw": "Baloncesto Leon", "ortg": 105.8, "drtg": 116.8, "netrtg": -11.0}, {"season": "2008-09", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 122.6, "drtg": 109.0, "netrtg": 13.6}, {"season": "2008-09", "team": "Barça", "teamRaw": "Barca", "ortg": 114.9, "drtg": 101.5, "netrtg": 13.4}, {"season": "2008-09", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 112.8, "drtg": 99.8, "netrtg": 13.0}, {"season": "2008-09", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 115.9, "drtg": 109.0, "netrtg": 6.9}, {"season": "2008-09", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 112.6, "drtg": 109.0, "netrtg": 3.6}, {"season": "2008-09", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 108.4, "drtg": 106.4, "netrtg": 2.0}, {"season": "2008-09", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 113.8, "drtg": 112.6, "netrtg": 1.2}, {"season": "2008-09", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 107.7, "drtg": 107.3, "netrtg": 0.4}, {"season": "2008-09", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 111.1, "drtg": 114.0, "netrtg": -2.9}, {"season": "2008-09", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 106.2, "drtg": 111.1, "netrtg": -4.9}, {"season": "2008-09", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 102.4, "drtg": 107.6, "netrtg": -5.2}, {"season": "2008-09", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 104.3, "drtg": 110.3, "netrtg": -6.0}, {"season": "2008-09", "team": "Granada", "teamRaw": "CB Granada", "ortg": 104.5, "drtg": 111.0, "netrtg": -6.5}, {"season": "2008-09", "team": "Menorca", "teamRaw": "Basquet Menorca", "ortg": 101.7, "drtg": 110.6, "netrtg": -8.9}, {"season": "2008-09", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 106.4, "drtg": 115.7, "netrtg": -9.3}, {"season": "2008-09", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 101.6, "drtg": 111.4, "netrtg": -9.8}, {"season": "2008-09", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 106.1, "drtg": 119.2, "netrtg": -13.1}, {"season": "2009-10", "team": "Barça", "teamRaw": "Barca", "ortg": 116.9, "drtg": 95.4, "netrtg": 21.5}, {"season": "2009-10", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 114.5, "drtg": 102.7, "netrtg": 11.8}, {"season": "2009-10", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 113.1, "drtg": 104.6, "netrtg": 8.5}, {"season": "2009-10", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 110.6, "drtg": 105.3, "netrtg": 5.3}, {"season": "2009-10", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 103.6, "drtg": 101.0, "netrtg": 2.6}, {"season": "2009-10", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 111.0, "drtg": 108.4, "netrtg": 2.6}, {"season": "2009-10", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 111.2, "drtg": 109.9, "netrtg": 1.3}, {"season": "2009-10", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 109.5, "drtg": 110.0, "netrtg": -0.5}, {"season": "2009-10", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 105.1, "drtg": 106.4, "netrtg": -1.3}, {"season": "2009-10", "team": "Granada", "teamRaw": "CB Granada", "ortg": 106.8, "drtg": 109.6, "netrtg": -2.8}, {"season": "2009-10", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 110.9, "drtg": 113.9, "netrtg": -3.0}, {"season": "2009-10", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 102.6, "drtg": 107.8, "netrtg": -5.2}, {"season": "2009-10", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 104.2, "drtg": 109.7, "netrtg": -5.5}, {"season": "2009-10", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 101.5, "drtg": 107.5, "netrtg": -6.0}, {"season": "2009-10", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 103.3, "drtg": 110.2, "netrtg": -6.9}, {"season": "2009-10", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 104.6, "drtg": 112.2, "netrtg": -7.6}, {"season": "2009-10", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 101.1, "drtg": 112.9, "netrtg": -11.8}, {"season": "2009-10", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 103.3, "drtg": 115.3, "netrtg": -12.0}, {"season": "2010-11", "team": "Barça", "teamRaw": "Barça", "ortg": 107.7, "drtg": 92.4, "netrtg": 15.3}, {"season": "2010-11", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 110.7, "drtg": 101.7, "netrtg": 9.0}, {"season": "2010-11", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 106.2, "drtg": 100.6, "netrtg": 5.6}, {"season": "2010-11", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 112.5, "drtg": 106.9, "netrtg": 5.6}, {"season": "2010-11", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 107.3, "drtg": 102.9, "netrtg": 4.4}, {"season": "2010-11", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 109.8, "drtg": 105.7, "netrtg": 4.1}, {"season": "2010-11", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 108.4, "drtg": 104.4, "netrtg": 4.0}, {"season": "2010-11", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 104.7, "drtg": 104.1, "netrtg": 0.6}, {"season": "2010-11", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 101.9, "drtg": 101.8, "netrtg": 0.1}, {"season": "2010-11", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 106.9, "drtg": 107.3, "netrtg": -0.4}, {"season": "2010-11", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 101.7, "drtg": 104.3, "netrtg": -2.6}, {"season": "2010-11", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 106.3, "drtg": 109.9, "netrtg": -3.6}, {"season": "2010-11", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 107.7, "drtg": 111.5, "netrtg": -3.8}, {"season": "2010-11", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 100.0, "drtg": 104.9, "netrtg": -4.9}, {"season": "2010-11", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 94.2, "drtg": 103.0, "netrtg": -8.8}, {"season": "2010-11", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 101.5, "drtg": 110.9, "netrtg": -9.4}, {"season": "2010-11", "team": "Granada", "teamRaw": "CB Granada", "ortg": 96.5, "drtg": 107.9, "netrtg": -11.4}, {"season": "2010-11", "team": "Menorca", "teamRaw": "Basquet Manorca", "ortg": 97.9, "drtg": 109.3, "netrtg": -11.4}, {"season": "2011-12", "team": "Barça", "teamRaw": "Barça", "ortg": 111.6, "drtg": 96.0, "netrtg": 15.6}, {"season": "2011-12", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 113.3, "drtg": 101.5, "netrtg": 11.8}, {"season": "2011-12", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 109.5, "drtg": 104.0, "netrtg": 5.5}, {"season": "2011-12", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 105.2, "drtg": 101.3, "netrtg": 3.9}, {"season": "2011-12", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 107.0, "drtg": 104.7, "netrtg": 2.3}, {"season": "2011-12", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 105.7, "drtg": 104.8, "netrtg": 0.9}, {"season": "2011-12", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 106.8, "drtg": 106.0, "netrtg": 0.8}, {"season": "2011-12", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 102.1, "drtg": 104.2, "netrtg": -2.1}, {"season": "2011-12", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 101.5, "drtg": 103.6, "netrtg": -2.1}, {"season": "2011-12", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 101.6, "drtg": 104.2, "netrtg": -2.6}, {"season": "2011-12", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 101.8, "drtg": 104.6, "netrtg": -2.8}, {"season": "2011-12", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 99.9, "drtg": 102.9, "netrtg": -3.0}, {"season": "2011-12", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 100.4, "drtg": 103.6, "netrtg": -3.2}, {"season": "2011-12", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 96.2, "drtg": 101.6, "netrtg": -5.4}, {"season": "2011-12", "team": "Alicante", "teamRaw": "HLA Alicante", "ortg": 100.3, "drtg": 106.2, "netrtg": -5.9}, {"season": "2011-12", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 99.9, "drtg": 106.9, "netrtg": -7.0}, {"season": "2011-12", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 99.1, "drtg": 106.5, "netrtg": -7.4}, {"season": "2011-12", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 98.0, "drtg": 108.1, "netrtg": -10.1}, {"season": "2012-13", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 122.1, "drtg": 105.5, "netrtg": 16.6}, {"season": "2012-13", "team": "Barça", "teamRaw": "Barca", "ortg": 113.5, "drtg": 103.5, "netrtg": 10.0}, {"season": "2012-13", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 113.6, "drtg": 105.6, "netrtg": 8.0}, {"season": "2012-13", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 113.1, "drtg": 107.7, "netrtg": 5.4}, {"season": "2012-13", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 114.7, "drtg": 110.5, "netrtg": 4.2}, {"season": "2012-13", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 113.2, "drtg": 110.8, "netrtg": 2.4}, {"season": "2012-13", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 105.9, "drtg": 103.9, "netrtg": 2.0}, {"season": "2012-13", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 108.0, "drtg": 107.3, "netrtg": 0.7}, {"season": "2012-13", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 111.8, "drtg": 111.5, "netrtg": 0.3}, {"season": "2012-13", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 104.4, "drtg": 104.2, "netrtg": 0.2}, {"season": "2012-13", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 111.4, "drtg": 113.9, "netrtg": -2.5}, {"season": "2012-13", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 108.2, "drtg": 111.7, "netrtg": -3.5}, {"season": "2012-13", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 103.4, "drtg": 110.2, "netrtg": -6.8}, {"season": "2012-13", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 105.8, "drtg": 112.6, "netrtg": -6.8}, {"season": "2012-13", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 106.9, "drtg": 114.7, "netrtg": -7.8}, {"season": "2012-13", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 107.5, "drtg": 115.4, "netrtg": -7.9}, {"season": "2012-13", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 102.6, "drtg": 113.2, "netrtg": -10.6}, {"season": "2012-13", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 104.3, "drtg": 117.8, "netrtg": -13.5}, {"season": "2013-14", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 119.5, "drtg": 103.3, "netrtg": 16.2}, {"season": "2013-14", "team": "Barça", "teamRaw": "Barça", "ortg": 115.3, "drtg": 101.3, "netrtg": 14.0}, {"season": "2013-14", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 116.9, "drtg": 103.6, "netrtg": 13.3}, {"season": "2013-14", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 114.4, "drtg": 104.0, "netrtg": 10.4}, {"season": "2013-14", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 108.2, "drtg": 102.8, "netrtg": 5.4}, {"season": "2013-14", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 112.6, "drtg": 110.8, "netrtg": 1.8}, {"season": "2013-14", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 109.8, "drtg": 108.1, "netrtg": 1.7}, {"season": "2013-14", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 108.2, "drtg": 108.3, "netrtg": -0.1}, {"season": "2013-14", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 105.5, "drtg": 106.7, "netrtg": -1.2}, {"season": "2013-14", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 106.0, "drtg": 107.2, "netrtg": -1.2}, {"season": "2013-14", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 111.1, "drtg": 113.5, "netrtg": -2.4}, {"season": "2013-14", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 106.4, "drtg": 109.5, "netrtg": -3.1}, {"season": "2013-14", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 104.2, "drtg": 107.9, "netrtg": -3.7}, {"season": "2013-14", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 106.3, "drtg": 111.0, "netrtg": -4.7}, {"season": "2013-14", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 107.8, "drtg": 115.6, "netrtg": -7.8}, {"season": "2013-14", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 107.4, "drtg": 115.6, "netrtg": -8.2}, {"season": "2013-14", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 101.1, "drtg": 118.5, "netrtg": -17.4}, {"season": "2013-14", "team": "Valladolid", "teamRaw": "UEMC Real Valladolid Baloncesto", "ortg": 96.6, "drtg": 124.2, "netrtg": -27.6}, {"season": "2014-15", "team": "Barça", "teamRaw": "Barca", "ortg": 117.3, "drtg": 104.7, "netrtg": 12.6}, {"season": "2014-15", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 117.8, "drtg": 106.9, "netrtg": 10.9}, {"season": "2014-15", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 111.0, "drtg": 105.6, "netrtg": 5.4}, {"season": "2014-15", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 116.9, "drtg": 112.1, "netrtg": 4.8}, {"season": "2014-15", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 115.6, "drtg": 111.0, "netrtg": 4.6}, {"season": "2014-15", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 107.5, "drtg": 106.2, "netrtg": 1.3}, {"season": "2014-15", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 110.7, "drtg": 109.5, "netrtg": 1.2}, {"season": "2014-15", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 106.6, "drtg": 106.6, "netrtg": 0.0}, {"season": "2014-15", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 109.5, "drtg": 110.7, "netrtg": -1.2}, {"season": "2014-15", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 108.6, "drtg": 110.2, "netrtg": -1.6}, {"season": "2014-15", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 107.2, "drtg": 109.6, "netrtg": -2.4}, {"season": "2014-15", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 104.4, "drtg": 107.2, "netrtg": -2.8}, {"season": "2014-15", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 105.8, "drtg": 108.7, "netrtg": -2.9}, {"season": "2014-15", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 107.3, "drtg": 111.8, "netrtg": -4.5}, {"season": "2014-15", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 105.0, "drtg": 112.7, "netrtg": -7.7}, {"season": "2014-15", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 104.1, "drtg": 112.5, "netrtg": -8.4}, {"season": "2014-15", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 103.8, "drtg": 113.0, "netrtg": -9.2}, {"season": "2014-15", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 99.7, "drtg": 109.6, "netrtg": -9.9}, {"season": "2015-16", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 124.9, "drtg": 108.4, "netrtg": 16.5}, {"season": "2015-16", "team": "Barça", "teamRaw": "Barca", "ortg": 117.9, "drtg": 101.7, "netrtg": 16.2}, {"season": "2015-16", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 117.7, "drtg": 106.0, "netrtg": 11.7}, {"season": "2015-16", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 112.8, "drtg": 105.1, "netrtg": 7.7}, {"season": "2015-16", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 113.0, "drtg": 109.1, "netrtg": 3.9}, {"season": "2015-16", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 110.8, "drtg": 106.9, "netrtg": 3.9}, {"season": "2015-16", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 110.7, "drtg": 110.8, "netrtg": -0.1}, {"season": "2015-16", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 109.5, "drtg": 111.9, "netrtg": -2.4}, {"season": "2015-16", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 107.8, "drtg": 111.0, "netrtg": -3.2}, {"season": "2015-16", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 111.5, "drtg": 114.8, "netrtg": -3.3}, {"season": "2015-16", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 109.7, "drtg": 113.8, "netrtg": -4.1}, {"season": "2015-16", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 110.6, "drtg": 114.7, "netrtg": -4.1}, {"season": "2015-16", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 106.3, "drtg": 111.3, "netrtg": -5.0}, {"season": "2015-16", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 104.8, "drtg": 110.8, "netrtg": -6.0}, {"season": "2015-16", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 107.9, "drtg": 116.4, "netrtg": -8.5}, {"season": "2015-16", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 103.7, "drtg": 112.8, "netrtg": -9.1}, {"season": "2015-16", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 100.1, "drtg": 112.1, "netrtg": -12.0}, {"season": "2015-16", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 102.0, "drtg": 119.3, "netrtg": -17.3}, {"season": "2016-17", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 117.8, "drtg": 106.8, "netrtg": 11.0}, {"season": "2016-17", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 114.9, "drtg": 104.2, "netrtg": 10.7}, {"season": "2016-17", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 114.9, "drtg": 105.8, "netrtg": 9.1}, {"season": "2016-17", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 109.2, "drtg": 100.6, "netrtg": 8.6}, {"season": "2016-17", "team": "Barça", "teamRaw": "Barça", "ortg": 114.1, "drtg": 106.4, "netrtg": 7.7}, {"season": "2016-17", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 110.9, "drtg": 103.8, "netrtg": 7.1}, {"season": "2016-17", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 115.8, "drtg": 110.2, "netrtg": 5.6}, {"season": "2016-17", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 110.4, "drtg": 110.7, "netrtg": -0.3}, {"season": "2016-17", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 108.9, "drtg": 111.4, "netrtg": -2.5}, {"season": "2016-17", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 107.2, "drtg": 111.2, "netrtg": -4.0}, {"season": "2016-17", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 105.9, "drtg": 110.5, "netrtg": -4.6}, {"season": "2016-17", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 106.7, "drtg": 111.2, "netrtg": -4.5}, {"season": "2016-17", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 108.7, "drtg": 116.2, "netrtg": -7.5}, {"season": "2016-17", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 107.3, "drtg": 115.6, "netrtg": -8.3}, {"season": "2016-17", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 104.2, "drtg": 114.9, "netrtg": -10.7}, {"season": "2016-17", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 106.1, "drtg": 117.0, "netrtg": -10.9}, {"season": "2016-17", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 102.1, "drtg": 119.8, "netrtg": -17.7}, {"season": "2017-18", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 120.2, "drtg": 106.3, "netrtg": 13.9}, {"season": "2017-18", "team": "Barça", "teamRaw": "Barça", "ortg": 117.1, "drtg": 107.0, "netrtg": 10.1}, {"season": "2017-18", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 116.2, "drtg": 106.1, "netrtg": 10.1}, {"season": "2017-18", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 118.8, "drtg": 110.5, "netrtg": 8.3}, {"season": "2017-18", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 114.5, "drtg": 110.0, "netrtg": 4.5}, {"season": "2017-18", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 112.3, "drtg": 108.5, "netrtg": 3.8}, {"season": "2017-18", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 111.8, "drtg": 109.8, "netrtg": 2.0}, {"season": "2017-18", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 114.4, "drtg": 112.6, "netrtg": 1.8}, {"season": "2017-18", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 107.1, "drtg": 105.7, "netrtg": 1.4}, {"season": "2017-18", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 111.0, "drtg": 112.2, "netrtg": -1.2}, {"season": "2017-18", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 109.6, "drtg": 113.4, "netrtg": -3.8}, {"season": "2017-18", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 108.4, "drtg": 112.8, "netrtg": -4.4}, {"season": "2017-18", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 108.0, "drtg": 112.9, "netrtg": -4.9}, {"season": "2017-18", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 109.5, "drtg": 116.3, "netrtg": -6.8}, {"season": "2017-18", "team": "San Pablo Burgos", "teamRaw": "Sidlo San Pablo Burgos", "ortg": 108.1, "drtg": 115.3, "netrtg": -7.2}, {"season": "2017-18", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 107.5, "drtg": 116.2, "netrtg": -8.7}, {"season": "2017-18", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 106.2, "drtg": 116.5, "netrtg": -10.3}, {"season": "2017-18", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 103.6, "drtg": 122.0, "netrtg": -18.4}, {"season": "2018-19", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 122.4, "drtg": 107.7, "netrtg": 14.7}, {"season": "2018-19", "team": "Barça", "teamRaw": "Barça", "ortg": 122.5, "drtg": 107.9, "netrtg": 14.6}, {"season": "2018-19", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 116.8, "drtg": 103.1, "netrtg": 13.7}, {"season": "2018-19", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 119.9, "drtg": 116.9, "netrtg": 3.0}, {"season": "2018-19", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 118.0, "drtg": 115.3, "netrtg": 2.7}, {"season": "2018-19", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 117.5, "drtg": 114.9, "netrtg": 2.6}, {"season": "2018-19", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 113.6, "drtg": 112.4, "netrtg": 1.2}, {"season": "2018-19", "team": "Bilbao Basket", "teamRaw": "Bilbao San Pablo Burgos", "ortg": 114.8, "drtg": 115.7, "netrtg": -0.9}, {"season": "2018-19", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 112.8, "drtg": 113.8, "netrtg": -1.0}, {"season": "2018-19", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 114.0, "drtg": 115.8, "netrtg": -1.8}, {"season": "2018-19", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 109.7, "drtg": 113.6, "netrtg": -3.9}, {"season": "2018-19", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 109.9, "drtg": 114.1, "netrtg": -4.2}, {"season": "2018-19", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 108.1, "drtg": 113.2, "netrtg": -5.1}, {"season": "2018-19", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 112.7, "drtg": 119.4, "netrtg": -6.7}, {"season": "2018-19", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 110.8, "drtg": 118.2, "netrtg": -7.4}, {"season": "2018-19", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 110.6, "drtg": 119.9, "netrtg": -9.3}, {"season": "2018-19", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 104.9, "drtg": 114.5, "netrtg": -9.6}, {"season": "2018-19", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 105.6, "drtg": 115.5, "netrtg": -9.9}, {"season": "2019-20", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 116.6, "drtg": 104.9, "netrtg": 11.7}, {"season": "2019-20", "team": "Barça", "teamRaw": "Barça", "ortg": 118.1, "drtg": 107.4, "netrtg": 10.7}, {"season": "2019-20", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 120.9, "drtg": 111.0, "netrtg": 9.9}, {"season": "2019-20", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 113.4, "drtg": 110.3, "netrtg": 3.1}, {"season": "2019-20", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 111.2, "drtg": 108.7, "netrtg": 2.5}, {"season": "2019-20", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 111.1, "drtg": 108.8, "netrtg": 2.3}, {"season": "2019-20", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 112.8, "drtg": 110.6, "netrtg": 2.2}, {"season": "2019-20", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 113.8, "drtg": 111.6, "netrtg": 2.2}, {"season": "2019-20", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 112.5, "drtg": 114.3, "netrtg": -1.8}, {"season": "2019-20", "team": "San Pablo Burgos", "teamRaw": "Síbilo San Pablo Burgos", "ortg": 110.9, "drtg": 112.9, "netrtg": -2.0}, {"season": "2019-20", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 108.9, "drtg": 111.2, "netrtg": -2.3}, {"season": "2019-20", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 111.0, "drtg": 115.2, "netrtg": -4.2}, {"season": "2019-20", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 108.9, "drtg": 113.6, "netrtg": -4.7}, {"season": "2019-20", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 109.4, "drtg": 115.0, "netrtg": -5.6}, {"season": "2019-20", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 108.8, "drtg": 115.1, "netrtg": -6.3}, {"season": "2019-20", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 109.7, "drtg": 118.1, "netrtg": -8.4}, {"season": "2019-20", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 101.5, "drtg": 110.4, "netrtg": -8.9}, {"season": "2019-20", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 104.9, "drtg": 114.5, "netrtg": -9.6}, {"season": "2020-21", "team": "Barça", "teamRaw": "Barça", "ortg": 121.5, "drtg": 101.2, "netrtg": 20.3}, {"season": "2020-21", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 118.5, "drtg": 106.1, "netrtg": 12.4}, {"season": "2020-21", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 121.6, "drtg": 112.3, "netrtg": 9.3}, {"season": "2020-21", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 118.4, "drtg": 112.1, "netrtg": 6.3}, {"season": "2020-21", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 112.6, "drtg": 107.6, "netrtg": 5.0}, {"season": "2020-21", "team": "San Pablo Burgos", "teamRaw": "Síbila San Pablo Burgos", "ortg": 114.3, "drtg": 110.7, "netrtg": 3.6}, {"season": "2020-21", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 116.2, "drtg": 115.6, "netrtg": 0.6}, {"season": "2020-21", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 115.8, "drtg": 115.9, "netrtg": -0.1}, {"season": "2020-21", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 110.0, "drtg": 110.6, "netrtg": -0.6}, {"season": "2020-21", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 108.3, "drtg": 109.4, "netrtg": -1.1}, {"season": "2020-21", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 111.1, "drtg": 113.3, "netrtg": -2.2}, {"season": "2020-21", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 108.4, "drtg": 112.1, "netrtg": -3.7}, {"season": "2020-21", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 111.5, "drtg": 115.2, "netrtg": -3.7}, {"season": "2020-21", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 110.1, "drtg": 114.4, "netrtg": -4.3}, {"season": "2020-21", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 112.5, "drtg": 117.4, "netrtg": -4.9}, {"season": "2020-21", "team": "Estudiantes", "teamRaw": "Movistar Estudiantes", "ortg": 110.8, "drtg": 118.8, "netrtg": -8.0}, {"season": "2020-21", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 109.0, "drtg": 118.0, "netrtg": -9.0}, {"season": "2020-21", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 107.9, "drtg": 117.4, "netrtg": -9.5}, {"season": "2020-21", "team": "Gipuzkoa", "teamRaw": "Gipuzkoa Basket", "ortg": 99.8, "drtg": 118.4, "netrtg": -18.6}, {"season": "2021-22", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 117.8, "drtg": 106.4, "netrtg": 11.4}, {"season": "2021-22", "team": "Barça", "teamRaw": "Barca", "ortg": 115.7, "drtg": 106.3, "netrtg": 9.4}, {"season": "2021-22", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 115.0, "drtg": 110.7, "netrtg": 4.3}, {"season": "2021-22", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 118.1, "drtg": 114.0, "netrtg": 4.1}, {"season": "2021-22", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 115.0, "drtg": 110.9, "netrtg": 4.1}, {"season": "2021-22", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 112.4, "drtg": 109.4, "netrtg": 3.0}, {"season": "2021-22", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 113.1, "drtg": 110.2, "netrtg": 2.9}, {"season": "2021-22", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 112.4, "drtg": 110.1, "netrtg": 2.3}, {"season": "2021-22", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 111.3, "drtg": 111.2, "netrtg": 0.1}, {"season": "2021-22", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 113.5, "drtg": 114.2, "netrtg": -0.7}, {"season": "2021-22", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 111.5, "drtg": 113.8, "netrtg": -2.3}, {"season": "2021-22", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 110.4, "drtg": 115.1, "netrtg": -4.7}, {"season": "2021-22", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 112.0, "drtg": 117.2, "netrtg": -5.2}, {"season": "2021-22", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 112.6, "drtg": 118.2, "netrtg": -5.6}, {"season": "2021-22", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 107.3, "drtg": 113.3, "netrtg": -6.0}, {"season": "2021-22", "team": "San Pablo Burgos", "teamRaw": "Sibo San Pablo Burgos", "ortg": 108.6, "drtg": 115.6, "netrtg": -7.0}, {"season": "2021-22", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 107.9, "drtg": 116.3, "netrtg": -8.4}, {"season": "2021-22", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 104.9, "drtg": 113.6, "netrtg": -8.7}, {"season": "2022-23", "team": "Barça", "teamRaw": "Barca", "ortg": 120.9, "drtg": 105.3, "netrtg": 15.6}, {"season": "2022-23", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 119.8, "drtg": 106.2, "netrtg": 13.6}, {"season": "2022-23", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 118.6, "drtg": 104.8, "netrtg": 13.8}, {"season": "2022-23", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 117.3, "drtg": 106.2, "netrtg": 11.1}, {"season": "2022-23", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 123.3, "drtg": 112.2, "netrtg": 11.1}, {"season": "2022-23", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 113.2, "drtg": 110.4, "netrtg": 2.8}, {"season": "2022-23", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 113.7, "drtg": 111.1, "netrtg": 2.6}, {"season": "2022-23", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 113.3, "drtg": 113.9, "netrtg": -0.6}, {"season": "2022-23", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 105.2, "drtg": 108.3, "netrtg": -3.1}, {"season": "2022-23", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 107.1, "drtg": 111.1, "netrtg": -4.0}, {"season": "2022-23", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 106.4, "drtg": 110.6, "netrtg": -4.2}, {"season": "2022-23", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 108.5, "drtg": 114.0, "netrtg": -5.5}, {"season": "2022-23", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 105.7, "drtg": 111.8, "netrtg": -6.1}, {"season": "2022-23", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 107.4, "drtg": 113.9, "netrtg": -6.5}, {"season": "2022-23", "team": "Girona", "teamRaw": "CB Girona", "ortg": 102.0, "drtg": 108.6, "netrtg": -6.6}, {"season": "2022-23", "team": "Betis", "teamRaw": "Real Betis Baloncesto", "ortg": 106.4, "drtg": 114.3, "netrtg": -7.9}, {"season": "2022-23", "team": "Granada", "teamRaw": "CB Granada", "ortg": 101.9, "drtg": 114.0, "netrtg": -12.1}, {"season": "2022-23", "team": "Fuenlabrada", "teamRaw": "Baloncesto Fuenlabrada", "ortg": 100.7, "drtg": 122.1, "netrtg": -21.4}, {"season": "2023-24", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 117.3, "drtg": 104.2, "netrtg": 13.1}, {"season": "2023-24", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 119.6, "drtg": 107.0, "netrtg": 12.6}, {"season": "2023-24", "team": "Barça", "teamRaw": "Barça", "ortg": 118.8, "drtg": 111.8, "netrtg": 7.0}, {"season": "2023-24", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 118.8, "drtg": 116.1, "netrtg": 2.7}, {"season": "2023-24", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 111.1, "drtg": 108.5, "netrtg": 2.6}, {"season": "2023-24", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 113.1, "drtg": 110.9, "netrtg": 2.2}, {"season": "2023-24", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 113.2, "drtg": 111.3, "netrtg": 1.9}, {"season": "2023-24", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 118.9, "drtg": 118.8, "netrtg": 0.1}, {"season": "2023-24", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 115.4, "drtg": 115.8, "netrtg": -0.4}, {"season": "2023-24", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 108.9, "drtg": 109.9, "netrtg": -1.0}, {"season": "2023-24", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 109.9, "drtg": 113.6, "netrtg": -3.7}, {"season": "2023-24", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 107.4, "drtg": 111.4, "netrtg": -4.0}, {"season": "2023-24", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 110.3, "drtg": 114.6, "netrtg": -4.3}, {"season": "2023-24", "team": "Breogán", "teamRaw": "Río Breogán", "ortg": 103.9, "drtg": 109.8, "netrtg": -5.9}, {"season": "2023-24", "team": "Girona", "teamRaw": "CB Girona", "ortg": 107.1, "drtg": 113.4, "netrtg": -6.3}, {"season": "2023-24", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 110.3, "drtg": 116.8, "netrtg": -6.5}, {"season": "2023-24", "team": "Granada", "teamRaw": "CB Granada", "ortg": 110.9, "drtg": 118.1, "netrtg": -7.2}, {"season": "2023-24", "team": "Palencia Baloncesto", "teamRaw": "Palencia Baloncesto", "ortg": 108.8, "drtg": 120.4, "netrtg": -11.6}, {"season": "2024-25", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 125.5, "drtg": 111.8, "netrtg": 13.7}, {"season": "2024-25", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 119.8, "drtg": 106.9, "netrtg": 12.9}, {"season": "2024-25", "team": "Barça", "teamRaw": "Barca", "ortg": 120.6, "drtg": 114.3, "netrtg": 6.3}, {"season": "2024-25", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 116.6, "drtg": 110.8, "netrtg": 5.8}, {"season": "2024-25", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 123.5, "drtg": 119.0, "netrtg": 4.5}, {"season": "2024-25", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 112.7, "drtg": 109.9, "netrtg": 2.8}, {"season": "2024-25", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 115.7, "drtg": 114.6, "netrtg": 1.1}, {"season": "2024-25", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 109.1, "drtg": 108.5, "netrtg": 0.6}, {"season": "2024-25", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 119.2, "drtg": 119.3, "netrtg": -0.1}, {"season": "2024-25", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 116.7, "drtg": 117.2, "netrtg": -0.5}, {"season": "2024-25", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 116.5, "drtg": 118.5, "netrtg": -2.0}, {"season": "2024-25", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 111.9, "drtg": 115.6, "netrtg": -3.7}, {"season": "2024-25", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 116.9, "drtg": 121.4, "netrtg": -4.5}, {"season": "2024-25", "team": "Lleida", "teamRaw": "Força Lleida CE", "ortg": 108.8, "drtg": 116.1, "netrtg": -7.3}, {"season": "2024-25", "team": "Girona", "teamRaw": "CB Girona", "ortg": 109.6, "drtg": 117.7, "netrtg": -8.1}, {"season": "2024-25", "team": "Granada", "teamRaw": "CB Granada", "ortg": 108.8, "drtg": 117.0, "netrtg": -8.2}, {"season": "2024-25", "team": "Breogán", "teamRaw": "Rio Breogán", "ortg": 107.1, "drtg": 117.3, "netrtg": -10.2}, {"season": "2024-25", "team": "Coruña", "teamRaw": "CB Coruña", "ortg": 113.7, "drtg": 125.9, "netrtg": -12.2}, {"season": "2025-26", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 124.4, "drtg": 109.4, "netrtg": 15.0}, {"season": "2025-26", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 123.2, "drtg": 113.4, "netrtg": 9.8}, {"season": "2025-26", "team": "Barça", "teamRaw": "Barça", "ortg": 122.8, "drtg": 114.5, "netrtg": 8.3}, {"season": "2025-26", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 119.6, "drtg": 112.1, "netrtg": 7.5}, {"season": "2025-26", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 118.0, "drtg": 111.2, "netrtg": 6.8}, {"season": "2025-26", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 115.9, "drtg": 111.6, "netrtg": 4.3}, {"season": "2025-26", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 123.1, "drtg": 122.1, "netrtg": 1.0}, {"season": "2025-26", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 116.7, "drtg": 115.8, "netrtg": 0.9}, {"season": "2025-26", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 110.5, "drtg": 112.7, "netrtg": -2.2}, {"season": "2025-26", "team": "Breogán", "teamRaw": "Río Breogán", "ortg": 119.1, "drtg": 122.1, "netrtg": -3.0}, {"season": "2025-26", "team": "San Pablo Burgos", "teamRaw": "Síblo San Pablo Burgos", "ortg": 112.6, "drtg": 116.4, "netrtg": -3.8}, {"season": "2025-26", "team": "Girona", "teamRaw": "CB Girona", "ortg": 112.7, "drtg": 116.9, "netrtg": -4.2}, {"season": "2025-26", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 108.8, "drtg": 114.3, "netrtg": -5.5}, {"season": "2025-26", "team": "Gran Canaria", "teamRaw": "Dreamland Gran Canaria", "ortg": 110.6, "drtg": 117.3, "netrtg": -6.7}, {"season": "2025-26", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 114.5, "drtg": 122.0, "netrtg": -7.5}, {"season": "2025-26", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 112.1, "drtg": 120.2, "netrtg": -8.1}, {"season": "2025-26", "team": "Lleida", "teamRaw": "Força Lleida CE", "ortg": 110.7, "drtg": 120.0, "netrtg": -9.3}, {"season": "2025-26", "team": "Granada", "teamRaw": "CB Granada", "ortg": 110.0, "drtg": 121.8, "netrtg": -11.8}, {"season": "2026-27", "team": "Real Madrid", "teamRaw": "Real Madrid", "ortg": 127.1, "drtg": 104.8, "netrtg": 22.3}, {"season": "2026-27", "team": "Valencia Basket", "teamRaw": "Valencia Basket", "ortg": 128.5, "drtg": 113.3, "netrtg": 15.2}, {"season": "2026-27", "team": "Tenerife", "teamRaw": "Lenovo Tenerife", "ortg": 122.3, "drtg": 111.2, "netrtg": 11.1}, {"season": "2026-27", "team": "Baskonia", "teamRaw": "Baskonia", "ortg": 119.0, "drtg": 110.8, "netrtg": 8.2}, {"season": "2026-27", "team": "Unicaja", "teamRaw": "Unicaja", "ortg": 121.0, "drtg": 113.0, "netrtg": 8.0}, {"season": "2026-27", "team": "Barça", "teamRaw": "Barca", "ortg": 126.4, "drtg": 121.6, "netrtg": 4.8}, {"season": "2026-27", "team": "Zaragoza", "teamRaw": "Casademont Zaragoza", "ortg": 124.2, "drtg": 119.5, "netrtg": 4.7}, {"season": "2026-27", "team": "Breogán", "teamRaw": "Rio Breogan", "ortg": 127.0, "drtg": 124.4, "netrtg": 2.6}, {"season": "2026-27", "team": "Joventut Badalona", "teamRaw": "Joventut Badalona", "ortg": 115.8, "drtg": 116.0, "netrtg": -0.2}, {"season": "2026-27", "team": "Bilbao Basket", "teamRaw": "Bilbao Basket", "ortg": 114.0, "drtg": 115.1, "netrtg": -1.1}, {"season": "2026-27", "team": "UCAM Murcia", "teamRaw": "UCAM Murcia CB", "ortg": 112.8, "drtg": 115.1, "netrtg": -2.3}, {"season": "2026-27", "team": "San Pablo Burgos", "teamRaw": "Sibo San Pablo Burgos", "ortg": 113.6, "drtg": 118.7, "netrtg": -5.1}, {"season": "2026-27", "team": "Coruña", "teamRaw": "CB Coruna", "ortg": 117.2, "drtg": 125.0, "netrtg": -7.8}, {"season": "2026-27", "team": "Obradoiro", "teamRaw": "Monbus Obradoiro", "ortg": 111.3, "drtg": 119.5, "netrtg": -8.2}, {"season": "2026-27", "team": "Girona", "teamRaw": "CB Girona", "ortg": 111.2, "drtg": 120.9, "netrtg": -9.7}, {"season": "2026-27", "team": "Andorra", "teamRaw": "MoraBanc Andorra", "ortg": 111.4, "drtg": 123.5, "netrtg": -12.1}, {"season": "2026-27", "team": "Manresa", "teamRaw": "BAXI Manresa", "ortg": 106.4, "drtg": 119.8, "netrtg": -13.4}, {"season": "2026-27", "team": "Lleida", "teamRaw": "Forca Lleida CE", "ortg": 115.0, "drtg": 129.7, "netrtg": -14.7}]};
+
+// ----- Precompute: per-season ranking by NetRtg -----
+const rankBySeason = {}; // season -> {team: rank}
+DATA.seasons.forEach(s => {
+  const rows = DATA.data.filter(r => r.season === s).sort((a,b) => b.netrtg - a.netrtg);
+  rows.forEach((r, i) => {
+    if (!rankBySeason[s]) rankBySeason[s] = {};
+    rankBySeason[s][r.team] = i + 1;
+  });
+});
+DATA.data.forEach(r => { r.rank = rankBySeason[r.season][r.team]; });
+
+// ----- Global axis domain (stable) -----
+const allOrtg = DATA.data.map(r => r.ortg);
+const allDrtg = DATA.data.map(r => r.drtg);
+const X_MIN = Math.floor(Math.min(...allOrtg) - 1);
+const X_MAX = Math.ceil(Math.max(...allOrtg) + 1);
+const Y_MIN = Math.floor(Math.min(...allDrtg) - 1);
+const Y_MAX = Math.ceil(Math.max(...allDrtg) + 1);
+const AVG_ORTG = allOrtg.reduce((a,b)=>a+b,0) / allOrtg.length;
+const AVG_DRTG = allDrtg.reduce((a,b)=>a+b,0) / allDrtg.length;
+
+// ----- Chart geometry -----
+const W = 1000, H = 640;
+const M = { l: 64, r: 28, t: 28, b: 56 };
+const cw = W - M.l - M.r, ch = H - M.t - M.b;
+const sx = v => M.l + (v - X_MIN) / (X_MAX - X_MIN) * cw;
+const sy = v => M.t + (v - Y_MIN) / (Y_MAX - Y_MIN) * ch; // up = lower DRtg = better defense (concedes less)
+
+const state = { season: 'all', team: 'all', labels: true, traj: true, avg: true, sort: {k:'season', asc:true} };
+
+// ----- Populate selects -----
+const selSeason = document.getElementById('selSeason');
+const selTeam = document.getElementById('selTeam');
+DATA.seasons.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; selSeason.appendChild(o); });
+Object.keys(DATA.teams).sort().forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; selTeam.appendChild(o); });
+
+selSeason.addEventListener('change', () => { state.season = selSeason.value; render(); });
+selTeam.addEventListener('change', () => { state.team = selTeam.value; render(); });
+document.getElementById('chkLabels').addEventListener('change', e => { state.labels = e.target.checked; render(); });
+document.getElementById('chkTraj').addEventListener('change', e => { state.traj = e.target.checked; render(); });
+document.getElementById('chkAvg').addEventListener('change', e => { state.avg = e.target.checked; render(); });
+document.getElementById('btnReset').addEventListener('click', () => {
+  state.season = 'all'; state.team = 'all'; selSeason.value='all'; selTeam.value='all'; render();
+});
+document.getElementById('btnPlay').addEventListener('click', playSeasons);
+
+// ----- Helpers -----
+function filteredRows() {
+  return DATA.data.filter(r =>
+    (state.season === 'all' || r.season === state.season) &&
+    (state.team === 'all' || r.team === state.team)
+  );
+}
+function modeInfo() {
+  const s = state.season !== 'all', t = state.team !== 'all';
+  if (s && t) return { key:'single', label:'punto único' };
+  if (s && !t) return { key:'season', label:'una temporada (todos los equipos)' };
+  if (!s && t) return { key:'team', label:'un equipo a lo largo de los años' };
+  return { key:'all', label:'general (todas las temporadas y equipos)' };
+}
+
+// ----- Build SVG strings -----
+function axisMarkup() {
+  let parts = [];
+  const xticks = niceTicks(X_MIN, X_MAX, 8);
+  const yticks = niceTicks(Y_MIN, Y_MAX, 8);
+  // grid + x ticks
+  xticks.forEach(v => {
+    const x = sx(v);
+    parts.push(`<line class="grid" x1="${x}" y1="${M.t}" x2="${x}" y2="${M.t+ch}"/>`);
+    parts.push(`<text class="axis" x="${x}" y="${M.t+ch+18}" text-anchor="middle">${v}</text>`);
+  });
+  yticks.forEach(v => {
+    const y = sy(v);
+    parts.push(`<line class="grid" x1="${M.l}" y1="${y}" x2="${M.l+cw}" y2="${y}"/>`);
+    parts.push(`<text class="axis" x="${M.l-8}" y="${y+4}" text-anchor="end">${v}</text>`);
+  });
+  // axis lines
+  parts.push(`<line class="axis" x1="${M.l}" y1="${M.t+ch}" x2="${M.l+cw}" y2="${M.t+ch}"/>`);
+  parts.push(`<line class="axis" x1="${M.l}" y1="${M.t}" x2="${M.l}" y2="${M.t+ch}"/>`);
+  // axis titles
+  parts.push(`<text class="axis" x="${M.l+cw/2}" y="${H-14}" text-anchor="middle" style="font-weight:700;fill:var(--text)">ORtg (Rating Ofensivo) →</text>`);
+  parts.push(`<text class="axis" x="${16}" y="${M.t+ch/2}" text-anchor="middle" transform="rotate(-90 16 ${M.t+ch/2})" style="font-weight:700;fill:var(--text)">DRtg (mejor defensa ↑)</text>`);
+  return parts.join('');
+}
+function quadMarkup() {
+  if (!state.avg) return '';
+  const xa = sx(AVG_ORTG), ya = sy(AVG_DRTG);
+  let p = [];
+  p.push(`<line class="avg-line" x1="${xa}" y1="${M.t}" x2="${xa}" y2="${M.t+ch}"/>`);
+  p.push(`<line class="avg-line" x1="${M.l}" y1="${ya}" x2="${M.l+cw}" y2="${ya}"/>`);
+  p.push(`<text class="quad-label" x="${M.l+8}" y="${M.t+16}">↑ Defensivo</text>`);
+  p.push(`<text class="quad-label" x="${M.l+cw-8}" y="${M.t+16}" text-anchor="end" style="fill:var(--good)">Élite ↑</text>`);
+  p.push(`<text class="quad-label" x="${M.l+8}" y="${M.t+ch-8}">↓ Inferior</text>`);
+  p.push(`<text class="quad-label" x="${M.l+cw-8}" y="${M.t+ch-8}" text-anchor="end" style="fill:var(--accent)">Ofensivo ↓</text>`);
+  p.push(`<text class="quad-label" x="${xa+5}" y="${M.t+12}" style="fill:var(--accent2)">media ORtg ${AVG_ORTG.toFixed(1)}</text>`);
+  p.push(`<text class="quad-label" x="${M.l+cw-5}" y="${ya-4}" text-anchor="end" style="fill:var(--accent2)">media DRtg ${AVG_DRTG.toFixed(1)}</text>`);
+  return p.join('');
+}
+function niceTicks(min, max, count) {
+  const span = max - min, step0 = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const norm = step0 / mag;
+  let step;
+  if (norm < 1.5) step = 1; else if (norm < 3) step = 2; else if (norm < 7) step = 5; else step = 10;
+  step *= mag;
+  const start = Math.ceil(min / step) * step;
+  const out = [];
+  for (let v = start; v <= max + 1e-6; v += step) out.push(Math.round(v*10)/10);
+  return out;
+}
+
+const tooltip = document.getElementById('tooltip');
+const chartEl = document.getElementById('chart');
+
+function pointsMarkup(rows) {
+  const m = modeInfo();
+  const many = rows.length > 28;
+  const r = many ? 4 : (m.key === 'season' ? 8.5 : 7);
+  const op = many ? 0.5 : 0.92;
+  let parts = [];
+  // Trajectory line in team mode
+  if (state.traj && m.key === 'team' && rows.length > 1) {
+    const ord = rows.slice().sort((a,b) => a.season.localeCompare(b.season));
+    const pts = ord.map(r => `${sx(r.ortg).toFixed(1)},${sy(r.drtg).toFixed(1)}`).join(' ');
+    const col = DATA.teams[state.team]?.color || '#fff';
+    parts.push(`<polyline class="traj" stroke="${col}" points="${pts}"/>`);
+    // direction arrows (small) at each segment midpoint
+    for (let i = 0; i < ord.length - 1; i++) {
+      const a = ord[i], b = ord[i+1];
+      const mx = (sx(a.ortg)+sx(b.ortg))/2, my = (sy(a.drtg)+sy(b.drtg))/2;
+      const dx = sx(b.ortg)-sx(a.ortg), dy = sy(b.drtg)-sy(a.drtg);
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      parts.push(`<polygon points="0,-3 6,0 0,3" fill="${col}" opacity="0.6" transform="translate(${mx} ${my}) rotate(${ang})"/>`);
+    }
+  }
+  rows.forEach(row => {
+    const x = sx(row.ortg), y = sy(row.drtg);
+    const col = DATA.teams[row.team]?.color || '#fff';
+    const sel = (state.team === row.team) ? ' stroke="#fff" stroke-width="2.5"' : ' stroke="#0b121b" stroke-width="1.2"';
+    parts.push(`<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" opacity="${op}"${sel} data-team="${escapeAttr(row.team)}" data-season="${row.season}" data-ortg="${row.ortg}" data-drtg="${row.drtg}" data-net="${row.netrtg}" data-raw="${escapeAttr(row.teamRaw||'')}"/>`);
+  });
+  // Labels
+  if (state.labels && !many) {
+    rows.forEach(row => {
+      const x = sx(row.ortg), y = sy(row.drtg);
+      const col = DATA.teams[row.team]?.color || '#fff';
+      const abbr = DATA.teams[row.team]?.abbr || '•';
+      let label;
+      if (m.key === 'team') label = row.season.slice(5); // YY of end year
+      else if (m.key === 'season') label = abbr;
+      else label = abbr;
+      parts.push(`<text class="pt-label" x="${(x+r+2).toFixed(1)}" y="${(y+3).toFixed(1)}" fill="${col}">${escapeText(label)}</text>`);
+    });
+  }
+  return parts.join('');
+}
+function escapeAttr(s) { return String(s).replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function escapeText(s) { return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderChart() {
+  const rows = filteredRows();
+  chartEl.innerHTML = axisMarkup() + quadMarkup() + pointsMarkup(rows);
+  // wire tooltips
+  chartEl.querySelectorAll('circle.pt').forEach(c => {
+    c.addEventListener('mouseenter', e => showTip(e, c));
+    c.addEventListener('mousemove', e => moveTip(e));
+    c.addEventListener('mouseleave', hideTip);
+    c.addEventListener('click', () => {
+      const team = c.getAttribute('data-team');
+      state.team = (state.team === team) ? 'all' : team;
+      selTeam.value = state.team;
+      render();
+    });
+  });
+}
+
+function showTip(e, c) {
+  const team = c.getAttribute('data-team');
+  const season = c.getAttribute('data-season');
+  const ortg = +c.getAttribute('data-ortg');
+  const drtg = +c.getAttribute('data-drtg');
+  const net = +c.getAttribute('data-net');
+  const raw = c.getAttribute('data-raw');
+  const rk = rankBySeason[season]?.[team];
+  const col = DATA.teams[team]?.color || '#fff';
+  const pcls = net >= 0 ? 'pos' : 'neg';
+  tooltip.innerHTML = `<div class="t-team"><span class="dot" style="background:${col}"></span>${escapeText(team)} ${raw && raw!==team ? `<span style="color:var(--muted);font-weight:400">(${escapeText(raw)})</span>` : ''}</div>
+    <div class="t-row">Temporada ${season} ${rk ? '· Rk '+rk+'º' : ''}</div>
+    <div class="t-row">ORtg <b>${ortg.toFixed(1)}</b> &nbsp; DRtg <b>${drtg.toFixed(1)}</b></div>
+    <div class="t-row">NetRtg <b class="t-net ${pcls}">${(net>=0?'+':'')}${net.toFixed(1)}</b></div>`;
+  tooltip.style.opacity = 1;
+  moveTip(e);
+}
+function moveTip(e) {
+  const rect = chartEl.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * W;
+  const y = (e.clientY - rect.top) / rect.height * H;
+  tooltip.style.left = (x / W * 100) + '%';
+  tooltip.style.top = (y / H * rect.height) + 'px';
+}
+function hideTip() { tooltip.style.opacity = 0; }
+
+// ----- Summary -----
+function renderSummary() {
+  const rows = filteredRows();
+  const el = document.getElementById('summary');
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const bestOff = rows.reduce((a,b)=> b.ortg>a.ortg?b:a);
+  const bestDef = rows.reduce((a,b)=> b.drtg<a.drtg?b:a);
+  const bestNet = rows.reduce((a,b)=> b.netrtg>a.netrtg?b:a);
+  const avgNet = rows.reduce((s,r)=>s+r.netrtg,0)/rows.length;
+  const card = (k,v,sub='') => `<div class="stat"><div class="k">${k}</div><div class="v">${v}<br><small>${sub}</small></div></div>`;
+  const m = modeInfo();
+  el.innerHTML =
+    card('Registros', rows.length, m.label) +
+    card('Mejor ataque', bestOff.ortg.toFixed(1), bestOff.team + ' · ' + bestOff.season) +
+    card('Mejor defensa', bestDef.drtg.toFixed(1), bestDef.team + ' · ' + bestDef.season) +
+    card('Mejor NetRtg', (bestNet.netrtg>=0?'+':'')+bestNet.netrtg.toFixed(1), bestNet.team + ' · ' + bestNet.season) +
+    card('NetRtg medio', (avgNet>=0?'+':'')+avgNet.toFixed(2), 'del conjunto visible');
+}
+
+// ----- Table -----
+function renderTable() {
+  const rows = filteredRows().slice().sort((a,b) => {
+    const k = state.sort.k;
+    let va = a[k], vb = b[k];
+    if (typeof va === 'string') { return state.sort.asc ? va.localeCompare(vb) : vb.localeCompare(va); }
+    return state.sort.asc ? va - vb : vb - va;
+  });
+  const body = document.getElementById('tblBody');
+  body.innerHTML = rows.map(r => {
+    const col = DATA.teams[r.team]?.color || '#fff';
+    const pcls = r.netrtg >= 0 ? 'pos' : 'neg';
+    const sel = (state.team === r.team) ? ' class="sel"' : '';
+    return `<tr${sel} data-team="${escapeAttr(r.team)}">
+      <td>${r.season}</td>
+      <td><span class="dot" style="background:${col}"></span>${escapeText(r.team)}</td>
+      <td>${r.ortg.toFixed(1)}</td>
+      <td>${r.drtg.toFixed(1)}</td>
+      <td class="net ${pcls}">${(r.netrtg>=0?'+':'')}${r.netrtg.toFixed(1)}</td>
+      <td><span class="rank">${r.rank||'–'}</span></td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('tr').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const t = tr.getAttribute('data-team');
+      state.team = (state.team === t) ? 'all' : t;
+      selTeam.value = state.team;
+      render();
+    });
+  });
+  // header sort indicators
+  document.querySelectorAll('thead th').forEach(th => {
+    const k = th.getAttribute('data-k');
+    const arr = th.querySelector('.arr');
+    th.classList.toggle('sorted', k === state.sort.k);
+    arr.textContent = (k === state.sort.k) ? (state.sort.asc ? '▲' : '▼') : '';
+  });
+}
+document.querySelectorAll('thead th').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.getAttribute('data-k');
+    if (state.sort.k === k) state.sort.asc = !state.sort.asc;
+    else { state.sort.k = k; state.sort.asc = (k === 'ortg' || k === 'netrtg') ? false : true; }
+    renderTable();
+  });
+});
+
+// ----- Mode tag -----
+function renderModeTag() {
+  const m = modeInfo();
+  document.getElementById('modeTag').innerHTML = `Modo: <b>${m.label}</b>`;
+}
+
+function render() {
+  renderModeTag();
+  renderChart();
+  renderSummary();
+  renderTable();
+}
+
+// ----- Play seasons animation -----
+let playing = null;
+function playSeasons() {
+  const btn = document.getElementById('btnPlay');
+  if (playing) { clearInterval(playing); playing = null; btn.textContent='▶ Reproducir temporadas'; return; }
+  btn.textContent = '⏸ Parar';
+  state.team = 'all'; selTeam.value = 'all';
+  let i = 0;
+  const tick = () => {
+    if (i >= DATA.seasons.length) {
+      clearInterval(playing); playing = null; btn.textContent='▶ Reproducir temporadas';
+      state.season = 'all'; selSeason.value = 'all'; render();
+      return;
+    }
+    state.season = DATA.seasons[i];
+    selSeason.value = state.season;
+    render();
+    i++;
+  };
+  tick();
+  playing = setInterval(tick, 1100);
+}
+
+// ----- Initial render -----
+render();
+</script>
+</body>
+</html>
