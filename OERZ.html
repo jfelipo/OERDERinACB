@@ -167,7 +167,8 @@
         <input id="upJina" type="password" placeholder="mejora la ruta jina si lo pones" style="background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:0.92rem;font-family:inherit;" />
       </div>
       <button class="primary" id="btnFetch">Descargar y fusionar</button>
-      <button class="ghost" id="btnPaste">Pegar tabla pegada</button>
+      <button class="ghost" id="btnPaste">Mostrar cuadro de pegado</button>
+      <button class="primary" id="btnApplyPaste" style="display:none;">✓ Aplicar datos pegados</button>
       <button class="ghost" id="btnExport">Exportar JSON</button>
     </div>
     <pre id="upLog" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:200px;overflow:auto;font-size:0.78rem;color:var(--muted);white-space:pre-wrap;margin:0;"></pre>
@@ -580,8 +581,11 @@ document.getElementById('btnUpdate').addEventListener('click', () => {
   upPanel.style.display = upPanel.style.display === 'none' ? 'block' : 'none';
 });
 document.getElementById('btnPaste').addEventListener('click', () => {
-  upPaste.style.display = upPaste.style.display === 'none' ? 'block' : 'none';
-  if (upPaste.style.display === 'block') upPaste.focus();
+  const mostrando = upPaste.style.display === 'block';
+  upPaste.style.display = mostrando ? 'none' : 'block';
+  document.getElementById('btnApplyPaste').style.display = mostrando ? 'none' : 'inline-block';
+  document.getElementById('btnPaste').textContent = mostrando ? 'Mostrar cuadro de pegado' : 'Ocultar cuadro de pegado';
+  if (!mostrando) upPaste.focus();
 });
 
 function logUp(msg){ upLog.textContent += msg + '\n'; upLog.scrollTop = upLog.scrollHeight; }
@@ -727,13 +731,9 @@ document.getElementById('btnFetch').addEventListener('click', async () => {
 
 // pegado manual
 upPaste.addEventListener('input', () => {
-  // no auto-parse; espera al botón Descargar
+  // no auto-parse; espera al botón "Aplicar datos pegados"
 });
-// reutilizamos btnFetch también para el pegado: si hay texto en upPaste visible, lo usa
-document.getElementById('btnFetch').addEventListener('click', () => {}, { capture:false });
-// mejor: botón dedicado en el flujo del pegado
-upPaste.insertAdjacentHTML('afterend', '');
-// exponemos una función global para el botón de pegado
+// función que parsea el contenido del cuadro y lo fusiona en el gráfico
 window.__pasteParse = () => {
   const text = upPaste.value;
   if (!text.trim()){ logUp('Pega primero la tabla.'); return; }
@@ -741,16 +741,13 @@ window.__pasteParse = () => {
   const rows = parsePastedTable(text);
   if (!rows){ logUp('No reconocí ORtg/DRtg en el texto pegado. Asegúrate de copiar la fila de cabecera.'); return; }
   const year = parseInt(upSeason.value, 10);
+  if (!year){ logUp('Indica el año de fin de temporada antes de aplicar.'); return; }
   logUp(`Pegado manual: ${rows.length} equipos. Fusionando en ${seasonLabel(year)}...`);
   mergeSeason(year, rows);
   logUp('✓ Hecho.');
 };
-// reconecta el botón Pegar para que también dispare el parse si hay contenido
-document.getElementById('btnPaste').addEventListener('click', () => {
-  if (upPaste.style.display === 'block' && upPaste.value.trim()){
-    window.__pasteParse();
-  }
-});
+// botón dedicado para aplicar los datos pegados
+document.getElementById('btnApplyPaste').addEventListener('click', window.__pasteParse);
 
 // exportar el DATA actual como JSON descargable
 document.getElementById('btnExport').addEventListener('click', () => {
