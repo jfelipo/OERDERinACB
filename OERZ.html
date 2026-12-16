@@ -151,6 +151,27 @@
     <label class="toggle"><input type="checkbox" id="chkAvg" checked> Media liga</label>
     <button class="ghost" id="btnReset">Limpiar filtros</button>
     <button class="primary" id="btnPlay">▶ Reproducir temporadas</button>
+    <button class="ghost" id="btnUpdate" title="Descarga la última temporada desde RealGM probando varias rutas (Wayback, proxies). Cloudflare puede bloquear algunas.">⟳ Actualizar datos</button>
+  </div>
+
+  <div id="updatePanel" class="card" style="display:none; margin-bottom:14px;">
+    <h2>Actualizar datos desde RealGM</h2>
+    <div class="hint">La página de RealGM está detrás de Cloudflare y bloquea muchas peticiones automáticas. Este panel prueba varias rutas en orden y se queda con la primera que devuelva la tabla real.</div>
+    <div class="controls" style="margin-bottom:10px;">
+      <div class="field" style="min-width:120px;">
+        <label for="upSeason">Año fin de temporada</label>
+        <input id="upSeason" type="number" min="2004" max="2099" style="background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:0.92rem;font-family:inherit;" />
+      </div>
+      <div class="field" style="min-width:280px;">
+        <label for="upJina">Token r.jina.ai (opcional)</label>
+        <input id="upJina" type="password" placeholder="mejora la ruta jina si lo pones" style="background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:0.92rem;font-family:inherit;" />
+      </div>
+      <button class="primary" id="btnFetch">Descargar y fusionar</button>
+      <button class="ghost" id="btnPaste">Pegar tabla pegada</button>
+      <button class="ghost" id="btnExport">Exportar JSON</button>
+    </div>
+    <pre id="upLog" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:200px;overflow:auto;font-size:0.78rem;color:var(--muted);white-space:pre-wrap;margin:0;"></pre>
+    <textarea id="upPaste" placeholder="Pega aquí la tabla de RealGM (copia desde el navegador: selecciona la tabla Team Totals y Ctrl+C). Columnas: Team ... ORtg DRtg ..." style="display:none; width:100%; min-height:160px; margin-top:10px; background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:0.82rem;font-family:monospace;"></textarea>
   </div>
 
   <div class="layout">
@@ -195,7 +216,7 @@
   </div>
 
   <footer class="app">
-    Fuente original: RealGM — Spanish ACB Advanced Stats (Team Totals), por temporada.
+    Fuente original: RealGM — Spanish ACB Advanced Stats (Team Totals), por temporada. Los datos se extrajeron por visión artificial a partir de las capturas PNG que aportaste (las URLs de RealGM están tras un muro de Cloudflare que bloquea el acceso automático); trata los valores como aproximados y verifica los críticos. NetRtg = ORtg − DRtg. Nombres de equipo normalizados al club canónico (se han eliminado prefijos de patrocinador cambiantes).
   </footer>
 </div>
 
@@ -509,6 +530,238 @@ function playSeasons() {
 
 // ----- Initial render -----
 render();
+
+// =====================================================================
+// Panel de actualización desde RealGM
+// =====================================================================
+const TEAM_FIX = {
+  "barca":"Barça","barça":"Barça","fc barcelona":"Barça","baskonia":"Baskonia",
+  "caja laboral":"Baskonia","kirolbet baskonia":"Baskonia","joventut":"Joventut Badalona",
+  "divina seguros joventut":"Joventut Badalona","real madrid":"Real Madrid","unicaja":"Unicaja",
+  "unicaja malaga":"Unicaja","valencia":"Valencia Basket","valencia basket":"Valencia Basket",
+  "bilbao":"Bilbao Basket","bilbao basket":"Bilbao Basket","gran canaria":"Gran Canaria",
+  "dreamland gran canaria":"Gran Canaria","manresa":"Manresa","baxi manresa":"Manresa",
+  "basquet manresa":"Manresa","ucam murcia":"UCAM Murcia","ucam murcia cb":"UCAM Murcia",
+  "betis":"Betis","real betis":"Betis","real betis baloncesto":"Betis","fuenlabrada":"Fuenlabrada",
+  "baloncesto fuenlabrada":"Fuenlabrada","estudiantes":"Estudiantes","movistar estudiantes":"Estudiantes",
+  "zaragoza":"Zaragoza","casademont zaragoza":"Zaragoza","tenerife":"Tenerife",
+  "lenovo tenerife":"Tenerife","iberostar tenerife":"Tenerife","obradoiro":"Obradoiro",
+  "monbus obradoiro":"Obradoiro","andorra":"Andorra","morabanc andorra":"Andorra",
+  "gipuzkoa":"Gipuzkoa","gipuzkoa basket":"Gipuzkoa","granada":"Granada","cb granada":"Granada",
+  "breogan":"Breogán","rio breogan":"Breogán","río breogán":"Breogán","girona":"Girona",
+  "cb girona":"Girona","valladolid":"Valladolid","alicante":"Alicante","hla alicante":"Alicante",
+  "san pablo burgos":"San Pablo Burgos","san pablo":"San Pablo Burgos","lleida":"Lleida",
+  "plus pujol lleida":"Lleida","força lleida":"Lleida","forca lleida":"Lleida",
+  "menorca":"Menorca","basquet menorca":"Menorca","basquet manorca":"Menorca",
+  "coruña":"Coruña","coruna":"Coruña","cb coruña":"Coruña","baloncesto leon":"Baloncesto Leon",
+  "baloncesto león":"Baloncesto Leon","palencia":"Palencia Baloncesto",
+};
+function normalizeTeam(raw){
+  const key = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
+  for(const [pat,canon] of Object.entries(TEAM_FIX)){ if(key.includes(pat)) return canon; }
+  return raw.trim();
+}
+function seasonLabel(year){ return `${year-1}-${String(year).slice(-2)}`; }
+
+const upPanel = document.getElementById('updatePanel');
+const upLog = document.getElementById('upLog');
+const upSeason = document.getElementById('upSeason');
+const upJina = document.getElementById('upJina');
+const upPaste = document.getElementById('upPaste');
+
+// año por defecto: la última temporada + 1 (o el año actual)
+(function(){
+  const lastYear = +DATA.seasons[DATA.seasons.length-1].split('-')[1];
+  const def = 2000 + lastYear + 1;
+  upSeason.value = def;
+})();
+
+document.getElementById('btnUpdate').addEventListener('click', () => {
+  upPanel.style.display = upPanel.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('btnPaste').addEventListener('click', () => {
+  upPaste.style.display = upPaste.style.display === 'none' ? 'block' : 'none';
+  if (upPaste.style.display === 'block') upPaste.focus();
+});
+
+function logUp(msg){ upLog.textContent += msg + '\n'; upLog.scrollTop = upLog.scrollHeight; }
+function clearLog(){ upLog.textContent = ''; }
+
+async function fetchVia(route, year, jinaToken){
+  const target = `https://basketball.realgm.com/international/league/4/Spanish-ACB/team-stats/${year}/Advanced_Stats`;
+  let url, headers = {};
+  if (route === 'wayback'){
+    // vía "id_" entrega el HTML原始 sin el wrapper de Wayback
+    url = `https://web.archive.org/web/2id_/${target}`;
+  } else if (route === 'jina'){
+    url = `https://r.jina.ai/${target}`;
+    headers['X-Return-Format'] = 'html';
+    if (jinaToken) headers['Authorization'] = `Bearer ${jinaToken}`;
+  } else if (route === 'allorigins'){
+    url = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
+  } else if (route === 'corsproxy'){
+    url = `https://corsproxy.io/?url=${encodeURIComponent(target)}`;
+  } else if (route === 'direct'){
+    url = target;
+  } else { return null; }
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), 35000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, headers });
+    clearTimeout(t);
+    if (!r.ok) { logUp(`  ${route}: HTTP ${r.status}`); return null; }
+    const txt = await r.text();
+    if (txt.length < 1000) { logUp(`  ${route}: respuesta demasiado corta (${txt.length} bytes)`); return null; }
+    if (txt.includes('Just a moment') || txt.includes('challenge-platform')) {
+      logUp(`  ${route}: bloqueado por Cloudflare`); return null;
+    }
+    if (!txt.includes('ORtg') && !txt.includes('Off Rtg')) {
+      logUp(`  ${route}: sin ORtg en la respuesta`); return null;
+    }
+    logUp(`  ${route}: OK (${txt.length} bytes)`);
+    return txt;
+  } catch(e){
+    clearTimeout(t);
+    logUp(`  ${route}: error ${e.message}`);
+    return null;
+  }
+}
+
+function parseHtmlTable(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const tables = doc.querySelectorAll('table');
+  for (const t of tables){
+    const ths = Array.from(t.querySelectorAll('thead th')).map(th => (th.textContent||'').trim());
+    const hdrs = ths.length ? ths : Array.from((t.querySelector('tr')||{}).children||[]).map(c=>(c.textContent||'').trim());
+    const oi = hdrs.findIndex(h => h === 'ORtg' || h === 'Off Rtg');
+    const di = hdrs.findIndex(h => h === 'DRtg' || h === 'Def Rtg');
+    const ti = hdrs.findIndex(h => h.toLowerCase() === 'team');
+    if (oi < 0 || di < 0 || ti < 0) continue;
+    const bodyRows = ths.length ? t.querySelectorAll('tbody tr') : t.querySelectorAll('tr:nth-child(n+2)');
+    const out = [];
+    bodyRows.forEach(tr => {
+      const cells = Array.from(tr.children).map(c => (c.textContent||'').trim());
+      const teamRaw = cells[ti];
+      if (!teamRaw || teamRaw.toLowerCase() === 'team') return;
+      const ortg = parseFloat(cells[oi]);
+      const drtg = parseFloat(cells[di]);
+      if (!isFinite(ortg) || !isFinite(drtg)) return;
+      out.push({ team: normalizeTeam(teamRaw), teamRaw, ortg, drtg, netrtg: Math.round((ortg-drtg)*10)/10 });
+    });
+    if (out.length) return out;
+  }
+  return null;
+}
+
+function parsePastedTable(text){
+  // admite texto pegado con tabuladores o múltiples espacios
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  // busca la línea de cabecera con ORtg y DRtg
+  let hdrIdx = -1, oi=-1, di=-1, ti=-1;
+  for (let i=0;i<lines.length;i++){
+    const cells = lines[i].split(/\t+|\s{2,}/).map(c=>c.trim()).filter(Boolean);
+    oi = cells.findIndex(c => c==='ORtg' || c==='Off Rtg');
+    di = cells.findIndex(c => c==='DRtg' || c==='Def Rtg');
+    ti = cells.findIndex(c => c.toLowerCase()==='team');
+    if (oi>=0 && di>=0){ hdrIdx = i; break; }
+  }
+  if (hdrIdx < 0) return null;
+  const out = [];
+  for (let i=hdrIdx+1;i<lines.length;i++){
+    const cells = lines[i].split(/\t+|\s{2,}/).map(c=>c.trim()).filter(Boolean);
+    if (cells.length <= Math.max(ti,oi,di)) continue;
+    const teamRaw = cells[ti];
+    if (!teamRaw || teamRaw.toLowerCase()==='team') continue;
+    const ortg = parseFloat(cells[oi].replace(',','.'));
+    const drtg = parseFloat(cells[di].replace(',','.'));
+    if (!isFinite(ortg) || !isFinite(drtg)) continue;
+    out.push({ team: normalizeTeam(teamRaw), teamRaw, ortg, drtg, netrtg: Math.round((ortg-drtg)*10)/10 });
+  }
+  return out.length ? out : null;
+}
+
+function mergeSeason(year, rows){
+  const label = seasonLabel(year);
+  DATA.data = DATA.data.filter(r => r.season !== label);
+  rows.forEach(r => r.season = label);
+  DATA.data.push(...rows);
+  DATA.data.sort((a,b) => a.season.localeCompare(b.season) || b.netrtg - a.netrtg);
+  if (!DATA.seasons.includes(label)){
+    DATA.seasons = [...new Set([...DATA.seasons, label])].sort();
+  }
+  // re-puebla el select de temporadas
+  const cur = selSeason.value;
+  selSeason.innerHTML = '<option value="all">Todas las temporadas</option>';
+  DATA.seasons.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; selSeason.appendChild(o); });
+  selSeason.value = cur;
+  // recalcula ranks
+  DATA.seasons.forEach(s => {
+    const rs = DATA.data.filter(r=>r.season===s).sort((a,b)=>b.netrtg-a.netrtg);
+    rs.forEach((r,i)=>{ if(!rankBySeason[s]) rankBySeason[s]={}; rankBySeason[s][r.team]=i+1; r.rank=i+1; });
+  });
+  render();
+}
+
+document.getElementById('btnFetch').addEventListener('click', async () => {
+  clearLog();
+  const year = parseInt(upSeason.value, 10);
+  if (!year) { logUp('Indica un año válido.'); return; }
+  logUp(`Actualizando temporada ${seasonLabel(year)} (URL year=${year})`);
+  const jinaToken = upJina.value.trim();
+  const routes = jinaToken ? ['wayback','jina','allorigins','corsproxy','direct'] : ['wayback','allorigins','corsproxy','jina','direct'];
+  let html = null, usedRoute = null;
+  for (const r of routes){
+    logUp(`Probando ruta ${r} ...`);
+    html = await fetchVia(r, year, jinaToken);
+    if (html){ usedRoute = r; break; }
+  }
+  if (!html){ logUp('\n✗ Ninguna ruta funcionó. Cloudflare bloquea el acceso desde el navegador.'); logUp('  Plan B: abre la URL en tu navegador, copia la tabla y pégala con "Pegar tabla pegada".'); return; }
+  logUp(`\nRuta usada: ${usedRoute}. Parseando tabla...`);
+  const rows = parseHtmlTable(html);
+  if (!rows || !rows.length){ logUp('✗ La página llegó pero no se pudo extraer la tabla.'); return; }
+  logUp(`✓ ${rows.length} equipos extraídos. Fusionando en el gráfico...`);
+  mergeSeason(year, rows);
+  logUp('Hecho. Si quieres guardar el HTML actualizado, usa "Exportar JSON" o copia el archivo a tu repositorio.');
+});
+
+// pegado manual
+upPaste.addEventListener('input', () => {
+  // no auto-parse; espera al botón Descargar
+});
+// reutilizamos btnFetch también para el pegado: si hay texto en upPaste visible, lo usa
+document.getElementById('btnFetch').addEventListener('click', () => {}, { capture:false });
+// mejor: botón dedicado en el flujo del pegado
+upPaste.insertAdjacentHTML('afterend', '');
+// exponemos una función global para el botón de pegado
+window.__pasteParse = () => {
+  const text = upPaste.value;
+  if (!text.trim()){ logUp('Pega primero la tabla.'); return; }
+  clearLog();
+  const rows = parsePastedTable(text);
+  if (!rows){ logUp('No reconocí ORtg/DRtg en el texto pegado. Asegúrate de copiar la fila de cabecera.'); return; }
+  const year = parseInt(upSeason.value, 10);
+  logUp(`Pegado manual: ${rows.length} equipos. Fusionando en ${seasonLabel(year)}...`);
+  mergeSeason(year, rows);
+  logUp('✓ Hecho.');
+};
+// reconecta el botón Pegar para que también dispare el parse si hay contenido
+document.getElementById('btnPaste').addEventListener('click', () => {
+  if (upPaste.style.display === 'block' && upPaste.value.trim()){
+    window.__pasteParse();
+  }
+});
+
+// exportar el DATA actual como JSON descargable
+document.getElementById('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `acb_data_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+});
+
 </script>
 </body>
 </html>
